@@ -28,6 +28,9 @@ load(fullfile(raw_dir,depname,'rbr','T.mat'))
 load(fullfile(raw_dir,depname,'hobo','hobo.mat'))
 hobo = hobo(2);
 load(fullfile(raw_dir,depname,'adcp','adcp.mat'))
+% adcp = msADCPTransform(adcp,adcp.burst.processing.cor_min,adcp.burst.processing.amp_min);
+% adcp_PR = adcp;
+% adcp_RP = adcp;
 
 % load ctd
 load(fullfile(proc_dir,'glacier_2024_ctd.mat'))
@@ -80,7 +83,7 @@ umax = max(vecnorm(uvw_filt(:,:,[1 3]),2,3),[],2);
 umax(idx_bad_vel) = nan;
 
 %% skinnier plot 1
-fig = figure(2); clf
+fig = figure(4); clf
 setFigureSize(fig,[10.5 11.5]);
 clear ax
 

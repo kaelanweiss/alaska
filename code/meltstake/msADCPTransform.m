@@ -26,6 +26,8 @@ function adcp = msADCPTransform(adcp,varargin)
 % after updating the corrected pitch and roll
 % 20 May 2026 - fixed rotations, they now match the ADV transform and
 % should be right god willing
+% 10 Dec 2026 - I had the roll and pitch matrices swapped, they should be
+% R_roll*R_pitch, now fixed
 %
 % KJW
 % 30 Jan 2024
@@ -113,8 +115,8 @@ for k = 1:nt
                 0   0   1   0   0;... % v5
                 0   0   0   1   0;... % v1-4
                 0   0   0   0   1];   % err
-    
-    R = Rpitch*Rroll;
+
+    R = Rroll*Rpitch; % (THESE ARE NOT COMMUTATIVE)
     vel_ice(:,:,k) = R*INST2ICE*vel_xyz(:,:,k);
 end
 

@@ -101,7 +101,7 @@ if tilt_corrected
                0  cp  sp;...
                0 -sp  cp];
         
-        % apply rotation
+        % apply rotation (THESE ARE NOT COMMUTATIVE)
         veli = R*P*veli;
         adv.vel_ice(i,:) = veli';
     end
