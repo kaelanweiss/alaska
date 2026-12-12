@@ -9,7 +9,7 @@ raw_dir = 'F:meltstake/data/raw';
 proc_dir = 'F:meltstake/data/proc';
 fig_dir = 'F:meltstake/figures/offset_angle_adv_adcp';
 
-dep_num = 28;
+dep_num = 27;
 
 ms_tbl = loadMSInfo(dep_num);
 dep_name = ms_tbl.Folder{1};
@@ -21,7 +21,17 @@ load(fullfile(proc_dir,dep_name,'adv/pck_edges.mat'))
 load(fullfile(proc_dir,dep_name,'adv/svol_in_ocean.mat'))
 
 % transform
-adv = msADVTransform(adv,adcp.attitude);
+offset_angle = 0;
+switch dep_num
+    case 27
+        offset_angle = 16;
+    case 28
+        offset_angle = -18;
+end
+attitude = adcp.attitude;
+attitude.offset_angle = offset_angle;
+adv = msADVTransform(adv,attitude);
+adcp = msADCPTransform(adcp,adcp.burst.processing.cor_min,adcp.burst.processing.amp_min);
 
 %% time lag
 % downsample adv pressure onto adcp time axis
@@ -78,7 +88,7 @@ vel_adv_full = adv.(vel_fld);
 vel_adv_full(idx_burst_ends,:) = nan;
 vel_adv = nan(length(time),3);
 for i = 1:3
-    vel_adv(:,i) = interp1(adv.time+seconds(delta_t),hannFilter(vel_adv_full(:,i),round(2*adv.sample_rate/adcp.burst.samplerate)),time);
+    vel_adv(:,i) = interp1(adv.time+seconds(delta_t),hannFilter(vel_adv_full(:,i),10*round(2*adv.sample_rate/adcp.burst.samplerate)),time);
 end
 
 % transform to match adcp instrument coordinates
@@ -98,7 +108,7 @@ end
 %% velocity compare
 % calculate adv y position, trim values that are too close
 y_adv = interp1(edges.time,(edges.boundary_location-157)/10,time,'previous');
-vel_adv(y_adv < 5,:) = nan;
+vel_adv(y_adv < 6,:) = nan;
 
 % restrict values to time when meltstake is in ice
 idx_mounted = time >= ms_tbl.Start & time <= ms_tbl.End;
@@ -118,14 +128,24 @@ for i = 3:-1:1
     plot(time,vel_adcp(:,i),'color',0.3*[1 1 1])
     plot(time,vel_adv(:,i),'color',colors(1))
 end
+linkaxes(ax,'x')
 
 % define complex variable
-v1 = vel_adv(idx_both,1) + 1i*vel_adv(idx_both,3);
-v2 = vel_adcp(idx_both,1) + 1i*vel_adcp(idx_both,3);
+if strcmp(vel_fld,'vel_ice')
+    v1 = vel_adv(idx_both,1) + 1i*vel_adv(idx_both,3);
+    v2 = vel_adcp(idx_both,1) + 1i*vel_adcp(idx_both,3);
+elseif strcmp(vel_fld,'vel_xyz')
+    v1 = vel_adv(idx_both,1) + 1i*vel_adv(idx_both,2);
+    v2 = vel_adcp(idx_both,1) + 1i*vel_adcp(idx_both,2);
+end
 
 % require relatively strong flow
-idx_fast = abs(v1)>0.0 & abs(v2)>0.0;
+% idx_fast = abs(v1)>0.03 & abs(v2)>0.03;
+idx_fast = abs(v2) > prctile(abs(v2),75);
 dphi = angle(v2(idx_fast)./v1(idx_fast));
+
+figure(3); clf
+histogram(dphi*180/pi)
 
 % covariance analysis
 C1 = cov(vel_adv,'omitrows');
@@ -143,7 +163,25 @@ fprintf('    mean: %.2f deg\n',round(mean(dphi*180/pi),2))
 % check for angle between the ADCP velocities here and those stored in the
 % low-pass file
 vel_lowpass = load(fullfile(proc_dir,dep_name,'velocity_lowpass.mat'));
-vel_lp = vel_lowpass.vel_lowpass(:,:,1);
+vel_lp = vel_lowpass.vel_lowpass(:,:,7);
 v3 = vel_lp(:,1) + 1i*vel_lp(:,3);
 
 dphi_23 = angle(v2./v3(idx_both,:));
+figure(6); clf
+histogram(dphi_23*180/pi)
+
+%% compute angle between full velocity vectors
+vel_diff_xyz = vel_adcp-vel_adv;
+vel_dot = dot(vel_adv,vel_adcp,2);
+vel_cross = cross(vel_adv,vel_adcp,2);
+dphi_full_ice = acos(vel_dot./(vecnorm(vel_adv,2,2).*vecnorm(vel_adcp,2,2)));
+
+figure(9); clf
+hold on
+plot(time,dphi_full_ice*180/pi)
+plot(time,medianFilter(dphi_full_ice,121)*180/pi)
+
+% figure(8); clf
+% hold on
+% plot(time,vel_cross)
+% plot(time,hannFilter(dphi_full,120)*180/pi)

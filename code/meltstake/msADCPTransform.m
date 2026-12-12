@@ -116,18 +116,19 @@ for k = 1:nt
                 0   0   0   1   0;... % v1-4
                 0   0   0   0   1];   % err
 
-    R = Rroll*Rpitch; % (THESE ARE NOT COMMUTATIVE)
+    R = Rroll*Rpitch; % (THESE ARE NOT COMMUTATIVE) this one should be correct, corroborated by "check_adcp_transform" script
     vel_ice(:,:,k) = R*INST2ICE*vel_xyz(:,:,k);
 end
 
 % put dimensions back in order
 vel_xyz = permute(vel_xyz,[3 2 1]);
 vel_ice = permute(vel_ice,[3 2 1]);
+vel_err = cat(3,vel_xyz(:,:,3)-vel_xyz(:,:,5),vel_xyz(:,:,4)-vel_xyz(:,:,5),vel_xyz(:,:,3)-vel_xyz(:,:,4));
 
 % add new velocity fields and useful info to the adcp.burst structure
 t_proc = datetime('now','TimeZone','UTC');
 adcp.burst.vel_xyz = vel_xyz;
 adcp.burst.vel_ice = vel_ice;
-adcp.burst.vel_err = cat(3,vel_xyz(:,:,3)-vel_xyz(:,:,5),vel_xyz(:,:,4)-vel_xyz(:,:,5),vel_xyz(:,:,3)-vel_xyz(:,:,4));
+adcp.burst.vel_err = vel_err;
 adcp.burst.processing = struct('vel_unwrap',vel_unw_flag,'cor_min',cor_min,'amp_min',amp_min,'beam2xyz',B2I,'inst2ice',INST2ICE,'ice_lbls',{ice_lbls},'err_lbls',{err_lbls},'proc_timestamp',sprintf('%sZ',t_proc));
 

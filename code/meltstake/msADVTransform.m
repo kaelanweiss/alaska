@@ -16,7 +16,9 @@ function adv = msADVTransform(adv,varargin)
 %   attitude: (optional) structure with fields time, pitch, and roll in 
 %       degrees; pitch and roll need to actually correspond to those 
 %       measurements, this means R = -pitch and P = roll-270 if using ADCP 
-%       output
+%       output, an optional offset_angle between ADCP and ADV instrument
+%       coordinate systems can be added (defined as positive rotation
+%       relative to the ADCP around the shared instrument z-axes, degrees)
 %   cor_min: (optional) correlation minimum for QC, default 90
 %   snr_min: (optional) amplitude minimum for QC, default 0
 %
@@ -27,27 +29,30 @@ function adv = msADVTransform(adv,varargin)
 % version control:
 % 31 Jul 2025 - made script aware of "corrected" ADCP tilt
 % 21 May 2026 - fixed radian/degree bug associated with the change above
+% 10 Dec 2026 - added option to correct rotation between ADCP and ADV
 %
 % KJW
 % 6 Mar 2024
 
-% parse varargin
-cor_min = 90;
-snr_min = 0;
-attitude = struct('time',extrema(adv.time),'pitch',[0 0],'roll',[0 0]);
-tilt_corrected = 0;
-switch nargin
-    case 2
-        attitude = varargin{1};
-        tilt_corrected = 1;
-    case 3
-        cor_min = varargin{1};
-        snr_min = varargin{2};
-    case 4
-        attitude = varargin{1};
-        cor_min = varargin{2};
-        snr_min = varargin{3};
-        tilt_corrected = 1;
+% parse inputs
+chk_mins = @(x) isscalar(x) && isnumeric(x);
+p = inputParser;
+att_default = struct('time',datetime([0 Inf],'convertfrom','datenum'),'pitch',[0 0],'roll',[0 0]);
+addOptional(p,'attitude',att_default)
+addOptional(p,'cor_min',90,chk_mins)
+addOptional(p,'snr_min',0,chk_mins)
+p.StructExpand = false;
+parse(p,varargin{:});
+attitude = p.Results.attitude;
+cor_min = p.Results.cor_min;
+snr_min = p.Results.snr_min;
+
+tilt_corrected = ~any(strcmp(p.UsingDefaults,'attitude'));
+
+if isfield(attitude,'offset_angle')
+    offset_angle_corrected = 1;
+else
+    offset_angle_corrected = 0;
 end
 
 % QA
@@ -56,7 +61,7 @@ vel = adv.vel;
 vel(qa_vel) = nan;
 
 % beam 2 instrument (consistent with positive velocity toward receivers and
-% coordinate system on pg 39 of the comprehensive manual NOT PG 21!!)
+% coordinate system on pg 39/40 of the comprehensive manual NOT PG 21!!)
 adv.vel_xyz = (adv.beam2xyz*vel')';
 
 % xyz to ice (pre-attitude correction)
@@ -65,6 +70,33 @@ xyz2ice = [ 0  1  0;...
            -1  0  0];
 adv.vel_ice = (xyz2ice*adv.vel_xyz')';
 ice_lbls = {'u (left)','v (away from ice)','w (up)'};
+
+% offset angle correction
+if offset_angle_corrected
+    if isscalar(attitude.offset_angle)
+        phi_offset = attitude.offset_angle*ones(size(adv.time))*pi/180;
+    else
+        phi_offset = interp1angle(attitude.time,attitude.offset_angle*pi/180,adv.time);
+    end
+    
+    % rotate at each time step
+    for i = 1:length(adv.time)
+        veli = adv.vel_ice(i,:)';
+        
+        % matrix elements
+        co = cos(phi_offset(i));
+        so = sin(phi_offset(i));
+
+        % matrix
+        R_off = [ co   0 -so;...
+                   0   1   0;...
+                  so   0  co];
+
+        % apply rotation
+        veli = R_off*veli;
+        adv.vel_ice(i,:) = veli';
+    end
+end
 
 % attitude correction
 if tilt_corrected
@@ -79,6 +111,9 @@ if tilt_corrected
 
     % recreate attitude struct for output
     attitude = struct('time',adv.time,'pitch',pitch,'roll',roll);
+    if offset_angle_corrected
+        attitude.offset_angle = phi_offset;
+    end
     
     % rotate at each time step
     for i = 1:length(adv.time)
@@ -109,7 +144,8 @@ end
 
 % add processing information
 adv.processing = struct('cor_min',cor_min,'snr_min',snr_min,...
-    'xyz2ice',xyz2ice,'ice_lbls',{ice_lbls},'tilt_corrected',tilt_corrected);
+    'xyz2ice',xyz2ice,'ice_lbls',{ice_lbls},'tilt_corrected',tilt_corrected,...
+    'offset_angle_corrected',offset_angle_corrected);
 adv.processing.attitude = attitude;
 
 

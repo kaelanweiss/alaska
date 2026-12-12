@@ -4,18 +4,35 @@
 % 9 Dec 2026
 clear
 
-load F:meltstake/data/raw/ms01_20240717_0050/adcp/adcp.mat
+dep_num = 28;
+
+switch dep_num
+    case 26
+        load F:meltstake/data/raw/ms02_20240712_2020/adcp/adcp.mat
+        sigdep = load('C:\Users\kjweiss\Documents\Nortek\Deployment\Converted\20240712_ms02.mat');
+    case 27
+        load F:meltstake/data/raw/ms02_20240715_2001/adcp/adcp.mat
+        sigdep = load('C:\Users\kjweiss\Documents\Nortek\Deployment\Converted\20240715_ms02_1.mat');
+    case 28
+        load F:meltstake/data/raw/ms01_20240717_0050/adcp/adcp.mat
+        sigdep = load('C:\Users\kjweiss\Documents\Nortek\Deployment\Converted\20240716_ms01_1.mat');
+end
+
+% get rid of wrapped data since it's not accounted for, then transform
+idx_wrap = abs(adcp.burst.vel - adcp.burst.vel_unw) > .01;
+adcp.burst.vel_unw(idx_wrap) = nan;
 adcp = msADCPTransform(adcp);
 
-sigdep = load('C:\Users\kjweiss\Documents\Nortek\Deployment\Converted\20240716_ms01_1.mat');
-
-tlim = extrema(adcp.burst.time);
 
 % parse out relevant data
 adcp_sd = struct();
 % time
 adcp_sd.time = datetime(sigdep.Data.BurstHR_Time,'convertfrom','datenum');
+tlim = [max([adcp.burst.time(1) adcp_sd.time(1)]) min([adcp.burst.time(end) adcp_sd.time(end)])];
 idxt = adcp_sd.time >= tlim(1) & adcp_sd.time <= tlim(2);
+if dep_num == 27
+    idxt = 119081:207880;
+end
 adcp_sd.time = adcp_sd.time(idxt);
 % other fields
 adcp_sd.samplerate = double(sigdep.Config.Burst_SamplingRate);
@@ -36,6 +53,7 @@ adcp_sd.burst.samplerate = adcp_sd.samplerate;
 adcp_sd.burst.cellsize = adcp_sd.cellsize;
 adcp_sd.burst.time = adcp_sd.time;
 adcp_sd.burst.range = adcp_sd.range;
+
 %% plots to make sure we're loading the same data
 % attitude
 fig = figure(1); clf
@@ -72,7 +90,6 @@ adcp.burst.vel_diff = adcp_sd.burst.vel_ice - adcp.burst.vel_ice3;
 %% w should be the same
 adcpQuickPlot(figure(3),adcp,'vel_ice3',0.2,NaT,[0 1],8);
 adcpQuickPlot(figure(4),adcp_sd,'vel_ice',0.2,NaT,[0 1],8);
-adcpQuickPlot(figure(5),adcp,'vel_diff',0.2,NaT,[0 1],8);
-% 
-% fig = figure(3); clf
-% clear ax
+adcpQuickPlot(figure(5),adcp,'vel_diff',0.005,NaT,[0 1],8);
+
+%%% I think this is all working now and consistent between the two %%%

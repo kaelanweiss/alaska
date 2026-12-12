@@ -9,10 +9,10 @@ proc_dir = 'F:/meltstake/data/proc';
 raw_dir = 'F:/meltstake/data/raw';
 fig_dir = 'F:/meltstake/figures';
 
-save_output = 0;
+save_output = 1;
 
 % deployment info
-dep_tbl = loadMSInfo(28);
+dep_tbl = loadMSInfo(26:28);
 
 dep_nums = dep_tbl.Number;
 n_deps = length(dep_nums);

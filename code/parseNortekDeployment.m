@@ -263,7 +263,7 @@ for i = 1:nf
     end
     % 1 attitude
     in_slice = data.([att_prefix 'MatlabTimeStamp'])>=t1 & data.([att_prefix 'MatlabTimeStamp'])<=t2;
-    n = length(find(in_slice));
+    n = sum(in_slice);
     out_slice = [1:n]+adcp.attitude.POS;
     adcp.attitude.time(out_slice) = datetime(data.([att_prefix 'MatlabTimeStamp'])(in_slice),'convertfrom','datenum') + dt;
     adcp.attitude.pressure(out_slice) = data.([att_prefix 'Pressure'])(in_slice);
@@ -283,7 +283,7 @@ for i = 1:nf
             adcp.burst.range = cast(data.([burst_prefix 'Range']),'double');
         end
         in_slice = data.([burst_prefix 'MatlabTimeStamp'])>=t1 & data.([burst_prefix 'MatlabTimeStamp'])<=t2;
-        n = length(find(in_slice));
+        n = sum(in_slice);
         out_slice = [1:n]+adcp.burst.POS;
         adcp.burst.time(out_slice) = datetime(data.([burst_prefix 'MatlabTimeStamp'])(in_slice),'convertfrom','datenum') + dt;
         if adcp.burst.nbeams==5 % trim 5th beam if longer
@@ -312,7 +312,7 @@ for i = 1:nf
     % 3 bt
     if parse_bt
         in_slice = data.([bt_prefix 'MatlabTimeStamp'])>=t1 & data.([bt_prefix 'MatlabTimeStamp'])<=t2;
-        n = length(find(in_slice));
+        n = sum(in_slice);
         out_slice = [1:n]+adcp.bt.POS;
         adcp.bt.time(out_slice) = datetime(data.([bt_prefix 'MatlabTimeStamp'])(in_slice),'convertfrom','datenum') + dt;
         for fld_loop = {'Vel','Distance','FOM'}
@@ -330,7 +330,7 @@ for i = 1:nf
             adcp.echo.range = data.([echo_prefix 'Range']);
         end
         in_slice = data.([echo_prefix 'MatlabTimeStamp'])>=t1 & data.([echo_prefix 'MatlabTimeStamp'])<=t2;
-        n = length(find(in_slice));
+        n = sum(in_slice);
         out_slice = [1:n]+adcp.echo.POS;
         adcp.echo.time(out_slice) = datetime(data.([echo_prefix 'MatlabTimeStamp'])(in_slice),'convertfrom','datenum') + dt;
         adcp.echo.amp(out_slice,:) = data.([echo_prefix 'Amp' num2str(adcp.echo.frequency) '_0kHz'])(in_slice,:);

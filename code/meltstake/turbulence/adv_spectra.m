@@ -9,6 +9,7 @@ proc_dir = 'F:meltstake/data/proc';
 
 dep_num = 28;
 
+dep_tbl = loadMSInfo(dep_num);
 seg_tbl = loadMSInfo(dep_num,'segments');
 
 % load
@@ -21,10 +22,12 @@ vel_lp.vel = vel_lp.vel_lowpass;
 vel_lp = rmfield(vel_lp,'vel_lowpass');
 
 % transform
+offset_angle = dep_tbl.adv_offset_angle;
+adcp.attitude.offset_angle = offset_angle;
 adv = msADVTransform(adv,adcp.attitude,0,0);
 
 % burst average
-adv = burstAverageADV(adv);
+adv = burstAverageADV(adv,'vel_ice');
 nburst = size(adv.time_avg,1);
 
 %% rotate adv velocities
@@ -32,7 +35,7 @@ adv.vel_ds = adv.vel_ice;
 
 
 %% frozen-field statistics
-fluc_ratio = adv.vel_std./repmat(Umag,[1 3]);
+fluc_ratio = adv.vel_ice_std./repmat(Umag,[1 3]);
 fluc_ratio(Umag<.025) = nan;
 
 % histogram
