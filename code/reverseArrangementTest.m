@@ -1,9 +1,9 @@
-function [A, CI, pass] = revArrangementTest(x,alpha)
+function [A, CI, pass] = reverseArrangementTest(x,alpha)
 % Function to calculate the sum of reverse arrangements A of a vector x and
 % the interval on A given a confidence level alpha. This is a test of
 % stationarity described in section 4.5 of Bendat and Piersol (2000).
 %
-% [A, CI] = revArrangementTest(x,alpha)
+% [A, CI] = reverseArrangementTest(x,alpha)
 %
 % Input
 %   x: input vector

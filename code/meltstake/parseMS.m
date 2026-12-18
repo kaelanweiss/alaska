@@ -19,8 +19,8 @@ raw_path = 'F:/GIANT2026/meltstake/data/raw';
 
 % deployment name
 % dep = '20260730_1530_ms01';
-% dep = '20260803_1430_ms01';
-dep = '20260816_1850_ms01';
+dep = '20260803_1430_ms01';
+% dep = '20260816_1850_ms01';
 % dep = ms_tbl.Folder{1};
 
 % deployment path
@@ -29,7 +29,7 @@ dep_path = fullfile(raw_path,dep);
 % set time range
 % t1 = datetime(2000,1,1);
 % t2 = datetime('now');
-t1 = datetime(2026,8,16,18,55,0);
+t1 = datetime(2026,8,3,14,15,10);
 t2 = datetime(2026,8,17,14,15,0);
 % t1 = ms_tbl.Start;
 % t2 = ms_tbl.End;

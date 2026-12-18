@@ -193,6 +193,7 @@ else
         % preallocate
         % nt x ncells x nbeams
         adcp.burst.time = NaT(nt_max,1);
+        adcp.burst.time_posix = [];
         adcp.burst.vel = NaN(nt_max,adcp.burst.ncells,adcp.burst.nbeams);
         adcp.burst.cor = NaN(nt_max,adcp.burst.ncells,adcp.burst.nbeams);
         adcp.burst.amp = NaN(nt_max,adcp.burst.ncells,adcp.burst.nbeams);
@@ -211,6 +212,7 @@ else
         % preallocate
         % nt x nbeams
         adcp.bt.time = NaT(nt_max,1);
+        adcp.bt.time_posix = [];
         adcp.bt.vel = NaN(nt_max,adcp.bt.nbeams);
         adcp.bt.distance = NaN(nt_max,adcp.bt.nbeams);
         adcp.bt.fom = NaN(nt_max,adcp.bt.nbeams);
@@ -228,6 +230,7 @@ else
         % preallocate
         % nt x ncells
         adcp.echo.time = NaT(nt_max,1);
+        adcp.echo.time_posix = [];
         adcp.echo.amp = NaN(nt_max,adcp.echo.ncells);
     end    
 end
@@ -236,6 +239,7 @@ end
 adcp.attitude = struct();
 adcp.attitude.POS = 0;
 adcp.attitude.time = NaT(nt_max,1);
+adcp.attitude.time_posix = [];
 adcp.attitude.pressure = NaN(nt_max,1);
 adcp.attitude.heading = NaN(nt_max,1);
 adcp.attitude.pitch = NaN(nt_max,1);
@@ -360,6 +364,8 @@ for fld_loop = fld_names % loop through adcp fields
         end
     end
     adcp.(fld) = rmfield(adcp.(fld),'POS');
+    % calculate posix time vector
+    adcp.(fld).time_posix = posixtime(adcp.(fld).time);
 end
 
 

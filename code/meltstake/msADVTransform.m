@@ -101,9 +101,12 @@ end
 % attitude correction
 if tilt_corrected
     % get pitch and roll, correct if necessary, interpolate
-    if isfield(attitude,'pitch_corrected')
+    if isfield(attitude,'pitch_corrected') % old label
         roll = interp1angle(attitude.time,attitude.roll_corrected*pi/180,adv.time);
         pitch = interp1angle(attitude.time,attitude.pitch_corrected*pi/180,adv.time);
+    elseif isfield(attitude,'pitch_meltstake') % updated label
+        roll = interp1angle(attitude.time,attitude.roll_meltstake*pi/180,adv.time);
+        pitch = interp1angle(attitude.time,attitude.pitch_meltstake*pi/180,adv.time);
     else
         roll = -interp1angle(attitude.time,attitude.pitch*pi/180,adv.time); % when +y_inst points down, "pitch" is zero and increases with negative rotation about the +z_inst axis
         pitch = interp1angle(attitude.time,(attitude.roll-270)*pi/180,adv.time); % "roll" is positive rotation about +x_inst, at 270 when +y_inst points down
